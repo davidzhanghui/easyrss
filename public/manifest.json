@@ -1,6 +1,6 @@
 {
-  "name": "EasyRSS — Local-First RSS Reader",
-  "short_name": "EasyRSS",
+  "name": "EasyRSS · 轻订 — Local-First RSS Reader",
+  "short_name": "轻订 · EasyRSS",
   "description": "Fast, minimal, local-first RSS reader. No backend required.",
   "start_url": "/",
   "display": "standalone",

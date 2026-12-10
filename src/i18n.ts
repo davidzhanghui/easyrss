@@ -134,7 +134,7 @@ const dict = {
     expandAll: 'Expand all folders',
   },
   zh: {
-    appName: 'EasyRSS',
+    appName: '轻订 · EasyRSS',
     tagline: '本地优先的 RSS 阅读器',
     searchPlaceholder: '搜索文章…  ( / )',
     addFeed: '添加订阅',

@@ -1,10 +1,10 @@
 {
-  "name": "easy-rss",
+  "name": "easyrss",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.0.1",
   "license": "MIT",
   "type": "module",
-  "description": "Modern Local-First frontend-only RSS reader",
+  "description": "EasyRSS · 轻订 — Modern Local-First frontend-only RSS reader",
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
@@ -79,10 +79,10 @@
   ],
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/davidzhanghui/easy-rss.git"
+    "url": "git+https://github.com/davidzhanghui/easyrss.git"
   },
   "homepage": "https://easy-rss.zkf15138.workers.dev",
   "bugs": {
-    "url": "https://github.com/davidzhanghui/easy-rss/issues"
+    "url": "https://github.com/davidzhanghui/easyrss/issues"
   }
 }

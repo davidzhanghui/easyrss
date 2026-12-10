@@ -153,7 +153,7 @@ export function TopBar({ onMenu }: { onMenu: () => void }) {
         <Settings size={17} />
       </button>
       <a
-        href="https://github.com/davidzhanghui/easy-rss"
+        href="https://github.com/davidzhanghui/easyrss"
         target="_blank"
         rel="noopener noreferrer"
         aria-label={t('github')}

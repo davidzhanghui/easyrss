@@ -156,7 +156,9 @@ export function SettingsPage() {
           />
         </Section>
 
-        <p className="mt-8 text-center text-xs text-faint">EasyRSS · Local-first · IndexedDB + localStorage · v1.0.0</p>
+        <p className="mt-8 text-center text-xs text-faint">
+          EasyRSS · 轻订 · Local-first · IndexedDB + localStorage · v1.0.1
+        </p>
       </div>
     </div>
   );

@@ -1,0 +1,828 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>轻订 · EasyRSS — Local-First Editorial RSS Reader</title>
+  <meta name="description" content="A frontend-only, local-first editorial RSS reader with 10 eye-care themes, IndexedDB storage, OPML support, and pluggable CORS proxy." />
+  <link rel="icon" type="image/svg+xml" href="assets/app-icon.svg" />
+  <style>
+    :root {
+      --bg: #f3f1e9;
+      --surface: #faf9f4;
+      --parchment: #f6f4ec;
+      --ink: #2b2a23;
+      --strong: #4e4b3f;
+      --muted: #7c7865;
+      --hairline: #e3dfd0;
+      --accent: #3d5c47;
+      --accent-deep: #2f4a38;
+      --accent-soft: #e8ece5;
+      --coral: #cc785c;
+      --brass: #a8834f;
+      --dark-bg: #23211c;
+      --dark-card: #2b2924;
+      --dark-ink: #ded7c6;
+      --serif: 'Georgia', 'Songti SC', 'Noto Serif SC', serif;
+      --sans: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', 'Inter', sans-serif;
+      --mono: 'SF Mono', 'JetBrains Mono', ui-monospace, Menlo, monospace;
+      --radius: 16px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--sans);
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: inherit; text-decoration: none; }
+    button { font-family: inherit; cursor: pointer; }
+
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 0 28px; }
+
+    /* Top Nav */
+    .nav {
+      position: sticky; top: 0; z-index: 40;
+      background: rgba(243, 241, 233, 0.88);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--hairline);
+    }
+    .nav-inner {
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
+      height: 68px;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; font-weight: 700; font-size: 17px; }
+    .brand img { width: 34px; height: 34px; border-radius: 9px; box-shadow: 0 2px 8px rgba(43,42,35,0.12); }
+    .brand-sub { font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); font-family: var(--mono); }
+    .nav-links { display: flex; align-items: center; gap: 24px; font-size: 14px; color: var(--strong); }
+    .nav-links a:hover { color: var(--accent); }
+    .nav-actions { display: flex; align-items: center; gap: 10px; }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      height: 38px; padding: 0 16px; border-radius: 999px;
+      font-size: 13.5px; font-weight: 600; border: 1px solid transparent;
+      transition: transform 0.14s ease, background-color 0.14s ease, border-color 0.14s ease;
+      white-space: nowrap;
+    }
+    .btn:hover { transform: translateY(-1px); }
+    .btn-primary { background: var(--accent); color: #f5f3ea; }
+    .btn-primary:hover { background: var(--accent-deep); }
+    .btn-secondary { background: var(--surface); border-color: var(--hairline); color: var(--ink); }
+    .btn-secondary:hover { border-color: var(--accent); color: var(--accent); }
+    .btn-coral { background: var(--coral); color: #faf9f4; }
+    .btn-coral:hover { filter: brightness(0.94); }
+    .btn-lg { height: 46px; padding: 0 24px; font-size: 15px; }
+
+    .lang-pill {
+      display: inline-flex; background: var(--parchment); border: 1px solid var(--hairline);
+      border-radius: 999px; padding: 3px;
+    }
+    .lang-pill button {
+      border: none; background: transparent; color: var(--muted);
+      font-size: 12.5px; font-weight: 600; padding: 4px 11px; border-radius: 999px;
+    }
+    .lang-pill button.active { background: var(--surface); color: var(--ink); box-shadow: 0 1px 4px rgba(43,42,35,0.1); }
+
+    /* Hero */
+    .hero { padding: 72px 0 48px; text-align: center; }
+    .hero-badge {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 6px 14px; border-radius: 999px;
+      background: var(--surface); border: 1px solid var(--hairline);
+      font-family: var(--mono); font-size: 12px; color: var(--strong);
+      margin-bottom: 22px;
+    }
+    .hero-badge .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--coral); }
+    .hero h1 {
+      font-family: var(--serif); font-weight: 600;
+      font-size: clamp(2.4rem, 5vw, 4.1rem);
+      line-height: 1.12; letter-spacing: -0.025em;
+      max-width: 860px; margin: 0 auto;
+    }
+    .hero-sub {
+      max-width: 740px; margin: 18px auto 0;
+      font-size: 18px; color: var(--strong); line-height: 1.7;
+      text-wrap: balance;
+    }
+    .hero-cta {
+      margin-top: 30px; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px;
+    }
+    .letter-rule {
+      display: flex; align-items: center; justify-content: center; gap: 16px;
+      max-width: 420px; margin: 44px auto 0; color: var(--brass);
+    }
+    .letter-rule::before, .letter-rule::after {
+      content: ''; flex: 1; height: 1px; background: #c6c1ac; opacity: 0.7;
+    }
+
+    /* Section Headers */
+    .sec { padding: 64px 0; }
+    .sec-head { margin-bottom: 32px; }
+    .sec-kicker {
+      font-family: var(--mono); font-size: 12px; letter-spacing: 0.16em;
+      text-transform: uppercase; color: var(--accent); font-weight: 600;
+    }
+    .sec-title {
+      font-family: var(--serif); font-size: clamp(1.75rem, 3vw, 2.5rem);
+      font-weight: 600; margin-top: 8px; line-height: 1.2;
+    }
+    .sec-desc { margin-top: 10px; color: var(--strong); max-width: 660px; font-size: 16px; }
+
+    /* Interactive Sandbox */
+    .sandbox-shell {
+      border-radius: 20px;
+      border: 1px solid var(--hairline);
+      background: var(--surface);
+      box-shadow: 0 24px 60px rgba(43,42,35,0.08);
+      overflow: hidden;
+      display: grid;
+      grid-template-columns: 340px 1fr;
+    }
+    .sandbox-controls {
+      padding: 26px;
+      background: var(--parchment);
+      border-right: 1px solid var(--hairline);
+      display: flex; flex-direction: column; gap: 22px;
+    }
+    .ctrl-label {
+      font-family: var(--mono); font-size: 11px; letter-spacing: 0.14em;
+      text-transform: uppercase; color: var(--muted); margin-bottom: 10px; display: block;
+    }
+    .theme-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+    }
+    .theme-chip {
+      display: flex; align-items: center; gap: 8px;
+      padding: 8px 10px; border-radius: 10px;
+      border: 1px solid var(--hairline); background: var(--surface);
+      font-size: 13px; font-weight: 500; color: var(--ink); text-align: left;
+      transition: all 0.14s ease;
+    }
+    .theme-chip:hover { border-color: var(--accent); }
+    .theme-chip.active { border-color: var(--accent); background: var(--accent-soft); font-weight: 600; }
+    .swatch {
+      width: 16px; height: 16px; border-radius: 50%; flex-shrink: 0;
+      border: 1px solid rgba(0,0,0,0.16);
+    }
+    .seg-row {
+      display: flex; gap: 6px; background: var(--surface);
+      border: 1px solid var(--hairline); border-radius: 10px; padding: 4px;
+    }
+    .seg-row button {
+      flex: 1; border: none; background: transparent; border-radius: 7px;
+      padding: 6px 8px; font-size: 12.5px; font-weight: 500; color: var(--muted);
+    }
+    .seg-row button.active { background: var(--accent); color: #f5f3ea; }
+
+    /* Live Preview Letter Card (uses dynamic CSS variables set by JS) */
+    .sandbox-stage {
+      --p-canvas: #f3f1e9;
+      --p-paper: #fbfaf5;
+      --p-edge: #ece7d9;
+      --p-parchment: #f6f4ec;
+      --p-ink: #2b2a23;
+      --p-body: #36342b;
+      --p-muted: #98947f;
+      --p-accent: #3d5c47;
+      --p-onaccent: #f5f3ea;
+      --p-brass: #a8834f;
+      --p-rule: #c6c1ac;
+      --p-font-display: 'Georgia', 'Songti SC', serif;
+      background: var(--p-canvas);
+      padding: 28px;
+      display: flex; flex-direction: column; gap: 16px;
+      transition: background-color 0.2s ease;
+    }
+    .preview-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      flex-wrap: wrap;
+    }
+    .preview-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+    .preview-tab {
+      padding: 5px 12px; border-radius: 999px; font-size: 12.5px; font-weight: 500;
+      border: 1px solid var(--p-edge); background: var(--p-paper); color: var(--p-muted);
+    }
+    .preview-tab.active {
+      background: var(--p-accent); border-color: var(--p-accent); color: var(--p-onaccent);
+    }
+    .preview-letter {
+      background: var(--p-paper);
+      border: 1px solid var(--p-edge);
+      border-radius: 12px;
+      padding: 28px 34px;
+      color: var(--p-body);
+      box-shadow: 0 12px 32px rgba(0,0,0,0.08);
+      flex: 1;
+    }
+    .preview-tools {
+      display: flex; align-items: center; gap: 8px; margin-bottom: 18px;
+    }
+    .tool-btn {
+      padding: 5px 11px; border-radius: 7px; font-size: 12px; font-weight: 500;
+      border: 1px solid var(--p-edge); background: var(--p-parchment); color: var(--p-body);
+    }
+    .tool-btn.starred { border-color: var(--p-brass); color: var(--p-brass); }
+    .tool-btn.active { border-color: var(--p-accent); color: var(--p-accent); }
+    .preview-meta {
+      font-family: var(--mono); font-size: 12px; color: var(--p-muted);
+      display: flex; align-items: center; gap: 8px;
+    }
+    .preview-title {
+      font-family: var(--p-font-display); font-size: 27px; font-weight: 500;
+      line-height: 1.26; color: var(--p-ink); margin-top: 10px;
+    }
+    .preview-rule {
+      display: flex; align-items: center; gap: 12px; margin: 18px 0; color: var(--p-rule); font-size: 12px;
+    }
+    .preview-rule::before, .preview-rule::after {
+      content: ''; flex: 1; height: 1px; background: var(--p-rule); opacity: 0.6;
+    }
+    .preview-prose {
+      font-family: var(--p-font-display);
+      font-size: var(--p-size, 17px);
+      line-height: var(--p-lh, 2.0);
+      color: var(--p-body);
+    }
+    .preview-prose blockquote {
+      border-left: 2px solid var(--p-rule); padding-left: 16px; margin: 14px 0;
+      font-style: italic; color: var(--p-muted);
+    }
+    .preview-prose pre {
+      font-family: var(--mono); font-size: 13px; line-height: 1.65;
+      background: var(--p-parchment); border: 1px solid var(--p-edge);
+      border-radius: 8px; padding: 12px 14px; overflow-x: auto; margin-top: 14px;
+    }
+
+    /* Video Section */
+    .video-section {
+      background: var(--dark-bg);
+      color: var(--dark-ink);
+      border-top: 1px solid #3a372f;
+      border-bottom: 1px solid #3a372f;
+    }
+    .video-section .sec-kicker { color: #d9bd86; }
+    .video-section .sec-desc { color: #b7ae9a; }
+    .video-frame {
+      border-radius: 18px; overflow: hidden;
+      border: 1px solid #3a372f;
+      background: #141310;
+      box-shadow: 0 28px 70px rgba(0,0,0,0.45);
+    }
+    .video-frame video { width: 100%; display: block; aspect-ratio: 16/9; }
+    .video-meta-row {
+      margin-top: 16px; display: flex; align-items: center; justify-content: space-between;
+      flex-wrap: wrap; gap: 12px; font-size: 13.5px; color: #b7ae9a;
+    }
+
+    /* Bento Grid */
+    .bento {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px;
+    }
+    .bento-card {
+      background: var(--surface); border: 1px solid var(--hairline);
+      border-radius: var(--radius); padding: 24px;
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    .bento-card.span-2 { grid-column: span 2; }
+    .bento-tag {
+      font-family: var(--mono); font-size: 11px; letter-spacing: 0.12em;
+      text-transform: uppercase; color: var(--accent);
+    }
+    .bento-card h3 { font-family: var(--serif); font-size: 21px; font-weight: 600; color: var(--ink); }
+    .bento-card p { font-size: 14.5px; color: var(--strong); line-height: 1.65; }
+    .kbd-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+    .kbd-item {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 4px 10px; border-radius: 8px; background: var(--parchment);
+      border: 1px solid var(--hairline); font-size: 12.5px;
+    }
+    .kbd-item kbd { font-family: var(--mono); font-weight: 600; color: var(--accent); }
+
+    /* Screenshots */
+    .shots-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
+    .shot-card {
+      background: var(--surface); border: 1px solid var(--hairline);
+      border-radius: var(--radius); overflow: hidden;
+      cursor: zoom-in; transition: transform 0.18s ease, box-shadow 0.18s ease;
+    }
+    .shot-card:hover { transform: translateY(-3px); box-shadow: 0 20px 48px rgba(43,42,35,0.12); }
+    .shot-card img { width: 100%; display: block; }
+    .shot-cap { padding: 14px 18px; font-size: 13.5px; color: var(--strong); border-top: 1px solid var(--hairline); }
+
+    /* Quick Start */
+    .qs-box {
+      background: var(--dark-bg); color: var(--dark-ink);
+      border-radius: 18px; padding: 26px; border: 1px solid #3a372f;
+    }
+    .qs-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 18px; }
+    .qs-tab {
+      padding: 7px 14px; border-radius: 999px; font-size: 13px; font-weight: 500;
+      border: 1px solid #4a463c; background: transparent; color: #b7ae9a;
+    }
+    .qs-tab.active { background: #a98a54; border-color: #a98a54; color: #211f1a; font-weight: 600; }
+    .qs-pre-wrap { position: relative; }
+    .qs-pre {
+      font-family: var(--mono); font-size: 13.5px; line-height: 1.75;
+      background: #191813; border: 1px solid #35322b; border-radius: 12px;
+      padding: 18px 20px; overflow-x: auto; color: #ded7c6;
+    }
+    .copy-btn {
+      position: absolute; top: 12px; right: 12px;
+      padding: 5px 12px; border-radius: 8px; font-size: 12px;
+      background: #2b2924; border: 1px solid #4a463c; color: #d9bd86;
+    }
+
+    /* Easy Family */
+    .family-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    .fam-card {
+      background: var(--surface); border: 1px solid var(--hairline);
+      border-radius: 14px; padding: 20px;
+      display: flex; flex-direction: column; gap: 8px;
+      transition: border-color 0.14s ease, transform 0.14s ease;
+    }
+    .fam-card:hover { border-color: var(--accent); transform: translateY(-2px); }
+    .fam-card.current { border-color: var(--accent); background: var(--accent-soft); }
+    .fam-top { display: flex; align-items: center; justify-content: space-between; }
+    .fam-name { font-weight: 700; font-size: 16px; }
+    .fam-badge { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+    .fam-desc { font-size: 13.5px; color: var(--strong); flex: 1; }
+    .fam-links { display: flex; gap: 14px; font-size: 12.5px; font-weight: 600; color: var(--accent); margin-top: 4px; }
+
+    /* Footer */
+    footer {
+      border-top: 1px solid var(--hairline); padding: 36px 0 48px;
+      font-size: 13.5px; color: var(--muted);
+    }
+    .foot-inner { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px; }
+    .foot-links { display: flex; gap: 20px; }
+    .foot-links a:hover { color: var(--accent); }
+
+    /* Lightbox */
+    .lightbox {
+      position: fixed; inset: 0; z-index: 80;
+      background: rgba(25, 24, 19, 0.86);
+      display: none; align-items: center; justify-content: center; padding: 24px;
+    }
+    .lightbox.open { display: flex; }
+    .lightbox img { max-width: 95vw; max-height: 90vh; border-radius: 12px; border: 1px solid #4a463c; }
+
+    @media (max-width: 960px) {
+      .nav-links { display: none; }
+      .sandbox-shell { grid-template-columns: 1fr; }
+      .sandbox-controls { border-right: none; border-bottom: 1px solid var(--hairline); }
+      .bento, .shots-grid, .family-grid { grid-template-columns: 1fr; }
+      .bento-card.span-2 { grid-column: span 1; }
+    }
+  </style>
+</head>
+<body>
+  <header class="nav">
+    <div class="wrap nav-inner">
+      <a href="#" class="brand">
+        <img src="assets/app-icon.svg" alt="EasyRSS" />
+        <span>
+          <span class="brand-title" data-zh="轻订 · EasyRSS" data-en="EasyRSS · 轻订">轻订 · EasyRSS</span>
+          <span class="brand-sub" style="display:block;">LOCAL-FIRST RSS</span>
+        </span>
+      </a>
+
+      <nav class="nav-links">
+        <a href="#sandbox" data-zh="主题沙盒" data-en="Theme Sandbox">主题沙盒</a>
+        <a href="#film" data-zh="产品宣传片" data-en="Promo Film">产品宣传片</a>
+        <a href="#features" data-zh="核心能力" data-en="Features">核心能力</a>
+        <a href="#quickstart" data-zh="快速开始" data-en="Quick Start">快速开始</a>
+        <a href="#family" data-zh="轻系列" data-en="Easy Family">轻系列</a>
+      </nav>
+
+      <div class="nav-actions">
+        <div class="lang-pill" role="group" aria-label="Language">
+          <button id="lang-zh" class="active" onclick="setLang('zh')">中文</button>
+          <button id="lang-en" onclick="setLang('en')">EN</button>
+        </div>
+        <a class="btn btn-secondary" href="https://easy-rss.zkf15138.workers.dev" target="_blank" rel="noopener" data-zh="在线 Demo" data-en="Live Demo">在线 Demo</a>
+        <a class="btn btn-primary" href="https://github.com/davidzhanghui/easyrss" target="_blank" rel="noopener">GitHub</a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- Hero -->
+    <section class="hero wrap">
+      <div class="hero-badge">
+        <span class="dot"></span>
+        <span data-zh="v1.0.1 · 纯前端 IndexedDB · 10 套护眼主题 · MIT 开源" data-en="v1.0.1 · Frontend-Only IndexedDB · 10 Editorial Themes · MIT">v1.0.1 · 纯前端 IndexedDB · 10 套护眼主题 · MIT 开源</span>
+      </div>
+      <h1 data-zh="把订阅与注意力，<br />安静地留回你自己的浏览器" data-en="Quiet RSS Reading,<br />Entirely Inside Your Browser">把订阅与注意力，<br />安静地留回你自己的浏览器</h1>
+      <p class="hero-sub" data-zh="轻订（EasyRSS）是一款纯前端、本地优先的信笺风 RSS 阅读器。无账号、无后端、无遥测，离线亦可瞬时检索万篇归档，还支持 10 套编辑风护眼主题与可插拔自建代理。" data-en="EasyRSS is a local-first editorial RSS reader crafted with React 18, TypeScript, and Dexie IndexedDB. Zero backend, zero accounts, zero telemetry — with 10 curated eye-care palettes, OPML portability, and a pluggable FetchProxy layer.">轻订（EasyRSS）是一款纯前端、本地优先的信笺风 RSS 阅读器。无账号、无后端、无遥测，离线亦可瞬时检索万篇归档，还支持 10 套编辑风护眼主题与可插拔自建代理。</p>
+      <div class="hero-cta">
+        <a class="btn btn-primary btn-lg" href="https://easy-rss.zkf15138.workers.dev" target="_blank" rel="noopener" data-zh="立即打开在线 Demo" data-en="Open Live Demo">立即打开在线 Demo</a>
+        <a class="btn btn-coral btn-lg" href="#film" data-zh="观看 42 秒产品宣传片" data-en="Watch 42s Promo Film">观看 42 秒产品宣传片</a>
+        <a class="btn btn-secondary btn-lg" href="#sandbox" data-zh="在线试玩 10 套主题" data-en="Try 10 Themes Live">在线试玩 10 套主题</a>
+      </div>
+      <div class="letter-rule"><span>✉</span></div>
+    </section>
+
+    <!-- Interactive Sandbox -->
+    <section id="sandbox" class="sec wrap">
+      <div class="sec-head">
+        <span class="sec-kicker">INTERACTIVE LETTERPRESS SANDBOX</span>
+        <h2 class="sec-title" data-zh="实时体验 10 套编辑风护眼主题与信纸排版" data-en="Try All 10 Editorial Palettes &amp; Letterpress Controls Live">实时体验 10 套编辑风护眼主题与信纸排版</h2>
+        <p class="sec-desc" data-zh="色彩令牌直接取自仓库 src/themes.ts 与 src/index.css：7 套暖纸浅色与 3 套夜读深色，配合字号、行距与文章状态即时联动。" data-en="Powered by the exact CSS semantic tokens from src/themes.ts and src/index.css — 7 warm-paper light themes and 3 dark palettes with live font size and line-height tuning.">色彩令牌直接取自仓库 src/themes.ts 与 src/index.css：7 套暖纸浅色与 3 套夜读深色，配合字号、行距与文章状态即时联动。</p>
+      </div>
+
+      <div class="sandbox-shell">
+        <div class="sandbox-controls">
+          <div>
+            <span class="ctrl-label" data-zh="10 套护眼主题（7 浅 + 3 深）" data-en="10 Eye-Care Palettes (7 Light + 3 Dark)">10 套护眼主题（7 浅 + 3 深）</span>
+            <div class="theme-grid" id="theme-grid"></div>
+          </div>
+
+          <div>
+            <span class="ctrl-label" data-zh="阅读字号 · FONT SIZE" data-en="FONT SIZE">阅读字号 · FONT SIZE</span>
+            <div class="seg-row" id="size-seg">
+              <button data-size="15.5px" data-zh="小" data-en="Small">小</button>
+              <button data-size="17px" class="active" data-zh="适中" data-en="Medium">适中</button>
+              <button data-size="19.5px" data-zh="大" data-en="Large">大</button>
+            </div>
+          </div>
+
+          <div>
+            <span class="ctrl-label" data-zh="行距呼吸 · LINE HEIGHT" data-en="LINE HEIGHT">行距呼吸 · LINE HEIGHT</span>
+            <div class="seg-row" id="lh-seg">
+              <button data-lh="1.68" data-zh="紧凑" data-en="Compact">紧凑</button>
+              <button data-lh="2.02" class="active" data-zh="舒适" data-en="Comfortable">舒适</button>
+              <button data-lh="2.28" data-zh="宽松" data-en="Relaxed">宽松</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="sandbox-stage" id="sandbox-stage">
+          <div class="preview-bar">
+            <div class="preview-tabs" id="article-tabs"></div>
+            <span style="font-family:var(--mono);font-size:12px;color:var(--p-muted);" id="theme-badge">Moss · #f3f1e9</span>
+          </div>
+
+          <article class="preview-letter">
+            <div class="preview-tools">
+              <button class="tool-btn" id="btn-star" onclick="togglePreviewFlag('star')">★ <span data-zh="收藏" data-en="Star">收藏</span></button>
+              <button class="tool-btn" id="btn-later" onclick="togglePreviewFlag('later')">◷ <span data-zh="稍后阅读" data-en="Read later">稍后阅读</span></button>
+              <button class="tool-btn" id="btn-read" onclick="togglePreviewFlag('read')">✓ <span data-zh="标为已读" data-en="Mark read">标为已读</span></button>
+            </div>
+
+            <div class="preview-meta" id="pv-meta"></div>
+            <h3 class="preview-title" id="pv-title"></h3>
+            <div class="preview-rule"><span>✉</span></div>
+            <div class="preview-prose" id="pv-body"></div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- 1080p Promo Film -->
+    <section id="film" class="sec video-section">
+      <div class="wrap">
+        <div class="sec-head">
+          <span class="sec-kicker">42S PRODUCT FILM · 1080P</span>
+          <h2 class="sec-title" data-zh="42 秒看懂轻订：真实组件、原创原声配乐与实时换肤" data-en="42-Second Promo Film: Real Components &amp; Original Acoustic Score">42 秒看懂轻订：真实组件、原创原声配乐与实时换肤</h2>
+          <p class="sec-desc" data-zh="全程由产品真实 React 组件驱动渲染，搭配 96 BPM G 大调原创原声拨弦与实测对位音效，无任何外链或虚假效果。" data-en="Driven directly by real EasyRSS React components and Dexie IndexedDB fixtures, accompanied by an original 96 BPM G-major acoustic pluck score and action-synced SFX.">全程由产品真实 React 组件驱动渲染，搭配 96 BPM G 大调原创原声拨弦与实测对位音效，无任何外链或虚假效果。</p>
+        </div>
+
+        <div class="video-frame">
+          <video controls preload="metadata" poster="assets/promo-poster.png" playsinline>
+            <source src="assets/easyrss-promo.mp4" type="video/mp4" />
+          </video>
+        </div>
+        <div class="video-meta-row">
+          <span data-zh="1920 × 1080 · 30fps · H.264 + AAC 48kHz Stereo（约 5.2 MB）" data-en="1920 × 1080 · 30fps · H.264 + AAC 48kHz Stereo (~5.2 MB)">1920 × 1080 · 30fps · H.264 + AAC 48kHz Stereo（约 5.2 MB）</span>
+          <a class="btn btn-secondary" style="background:#2b2924;border-color:#4a463c;color:#d9bd86;" href="assets/easyrss-promo.mp4" download="easyrss-promo.mp4" data-zh="下载 1080p MP4 成片" data-en="Download 1080p MP4">下载 1080p MP4 成片</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Bento Grid -->
+    <section id="features" class="sec wrap">
+      <div class="sec-head">
+        <span class="sec-kicker">CORE ARCHITECTURE &amp; CAPABILITIES</span>
+        <h2 class="sec-title" data-zh="克制而扎实的工程细节" data-en="Restrained Design, Serious Local-First Engineering">克制而扎实的工程细节</h2>
+      </div>
+
+      <div class="bento">
+        <div class="bento-card span-2">
+          <span class="bento-tag">01 · INDEXEDDB + DEXIE 4 V5</span>
+          <h3 data-zh="复合游标分页与 0/1 布尔索引归一化" data-en="Index-Windowed Pagination &amp; 0/1 Boolean Wire Normalization">复合游标分页与 0/1 布尔索引归一化</h3>
+          <p data-zh="IndexedDB 原生不支持布尔值作为索引键。EasyRSS 在 Repository 边界将 isRead / isStarred / isReadLater 归一化为 0/1，全部列表通过 [feedId+publishedAt]、[isRead+publishedAt] 等复合索引游标读取，翻页只加载当页 40 条。" data-en="IndexedDB rejects raw booleans as index keys. EasyRSS normalizes flags to 0/1 at the repository boundary and routes every view through compound indexes ([feedId+publishedAt], [isRead+publishedAt], [isStarred+publishedAt]), loading only 40 rows per page.">IndexedDB 原生不支持布尔值作为索引键。EasyRSS 在 Repository 边界将 isRead / isStarred / isReadLater 归一化为 0/1，全部列表通过 [feedId+publishedAt]、[isRead+publishedAt] 等复合索引游标读取，翻页只加载当页 40 条。</p>
+        </div>
+
+        <div class="bento-card">
+          <span class="bento-tag">02 · THREE-PANE DESK</span>
+          <h3 data-zh="可拖拽三栏与移动端自适应" data-en="Draggable Three-Pane &amp; Mobile Drawer">可拖拽三栏与移动端自适应</h3>
+          <p data-zh="侧栏、文章流与信纸卡片宽度自由拖拽并持久化（双击还原）；移动端自动切换抽屉侧栏与全屏阅读。" data-en="Resize sidebar and article list freely with double-click reset; switches smoothly to a drawer and full-screen reader on mobile.">侧栏、文章流与信纸卡片宽度自由拖拽并持久化（双击还原）；移动端自动切换抽屉侧栏与全屏阅读。</p>
+        </div>
+
+        <div class="bento-card">
+          <span class="bento-tag">03 · FETCHPROXY + SSRF GUARD</span>
+          <h3 data-zh="可插拔抓取代理与 5 分钟熔断器" data-en="Pluggable FetchProxy &amp; 5-Min Circuit Breaker">可插拔抓取代理与 5 分钟熔断器</h3>
+          <p data-zh="默认直连 (5s) → 自建代理 (10s)，不可达失败自动冷却 5 分钟；server/rss-proxy 内置常量时间 Token 鉴权、SSRF IP 固定与逐跳重定向校验。" data-en="Direct fetch (5s) falls back to your custom proxy (10s) with a 5-minute reachability circuit breaker. server/rss-proxy adds constant-time auth and DNS-rebinding SSRF pinning.">默认直连 (5s) → 自建代理 (10s)，不可达失败自动冷却 5 分钟；server/rss-proxy 内置常量时间 Token 鉴权、SSRF IP 固定与逐跳重定向校验。</p>
+        </div>
+
+        <div class="bento-card">
+          <span class="bento-tag">04 · COMMAND PALETTE &amp; SHORTCUTS</span>
+          <h3 data-zh="⌘K 命令面板与 Vim 式快捷键" data-en="⌘K Command Palette &amp; Vim Keybindings">⌘K 命令面板与 Vim 式快捷键</h3>
+          <p data-zh="全程可脱离鼠标操作，秒搜本地文章或切换全部/未读/收藏视图。" data-en="Navigate your reading queue without leaving the keyboard.">全程可脱离鼠标操作，秒搜本地文章或切换全部/未读/收藏视图。</p>
+          <div class="kbd-row">
+            <span class="kbd-item"><kbd>⌘K</kbd> <span data-zh="面板" data-en="Palette">面板</span></span>
+            <span class="kbd-item"><kbd>j / k</kbd> <span data-zh="上下篇" data-en="Move">上下篇</span></span>
+            <span class="kbd-item"><kbd>s</kbd> <span data-zh="收藏" data-en="Star">收藏</span></span>
+            <span class="kbd-item"><kbd>m / u</kbd> <span data-zh="已读" data-en="Read">已读</span></span>
+          </div>
+        </div>
+
+        <div class="bento-card">
+          <span class="bento-tag">05 · ZERO-LEAKAGE &amp; PRIVACY</span>
+          <h3 data-zh="字体自托管、DOMPurify 与公开构建" data-en="Self-Hosted Fonts, DOMPurify &amp; Public Builds">字体自托管、DOMPurify 与公开构建</h3>
+          <p data-zh="全套字体随 @fontsource 本地打包不请求外部 CDN；HTML 经 DOMPurify 清洗；npm run build:public 自动剥离私密代理地址防止 Token 泄露。" data-en="Fonts bundle locally via @fontsource with zero CDN calls. Article HTML is sanitized with DOMPurify, and npm run build:public strips local proxy tokens before static deployment.">全套字体随 @fontsource 本地打包不请求外部 CDN；HTML 经 DOMPurify 清洗；npm run build:public 自动剥离私密代理地址防止 Token 泄露。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Screenshots Gallery -->
+    <section id="screenshots" class="sec wrap" style="padding-top: 16px;">
+      <div class="sec-head">
+        <span class="sec-kicker">REAL INTERFACE GALLERY</span>
+        <h2 class="sec-title" data-zh="昼夜双色真实界面" data-en="Real Workspace Captures (Light &amp; Dark)">昼夜双色真实界面</h2>
+      </div>
+      <div class="shots-grid">
+        <figure class="shot-card" onclick="openLightbox('screenshots/light.png')">
+          <img src="screenshots/light.png" alt="EasyRSS Moss Light Mode" loading="lazy" />
+          <figcaption class="shot-cap" data-zh="墨绿（Moss）暖纸浅色工作区 — 2880×1800 实机截图（点击放大）" data-en="Moss warm-paper workspace — 2880×1800 capture (click to zoom)">墨绿（Moss）暖纸浅色工作区 — 2880×1800 实机截图（点击放大）</figcaption>
+        </figure>
+        <figure class="shot-card" onclick="openLightbox('screenshots/dark.png')">
+          <img src="screenshots/dark.png" alt="EasyRSS Midnight Dark Mode" loading="lazy" />
+          <figcaption class="shot-cap" data-zh="夜读（Midnight）深炭夜间阅读室 — 2880×1800 实机截图（点击放大）" data-en="Midnight dark reading room — 2880×1800 capture (click to zoom)">夜读（Midnight）深炭夜间阅读室 — 2880×1800 实机截图（点击放大）</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- Quick Start -->
+    <section id="quickstart" class="sec wrap">
+      <div class="sec-head">
+        <span class="sec-kicker">3-MINUTE QUICK START</span>
+        <h2 class="sec-title" data-zh="本地运行、自建 CORS 代理与静态发布" data-en="Run Locally, Self-Host the Proxy, or Deploy Static">本地运行、自建 CORS 代理与静态发布</h2>
+      </div>
+
+      <div class="qs-box">
+        <div class="qs-tabs">
+          <button class="qs-tab active" onclick="showQs('local', this)" data-zh="本地开发 &amp; 校验" data-en="Local Dev &amp; Check">本地开发 &amp; 校验</button>
+          <button class="qs-tab" onclick="showQs('proxy', this)" data-zh="自建 Node 代理 + 隧道" data-en="Self-Hosted Proxy + Tunnel">自建 Node 代理 + 隧道</button>
+          <button class="qs-tab" onclick="showQs('deploy', this)" data-zh="Cloudflare / 公开构建" data-en="Cloudflare / Public Build">Cloudflare / 公开构建</button>
+        </div>
+        <div class="qs-pre-wrap">
+          <button class="copy-btn" onclick="copyQs(this)" data-zh="复制命令" data-en="Copy">复制命令</button>
+          <pre class="qs-pre" id="qs-code"></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- Easy Family -->
+    <section id="family" class="sec wrap" style="padding-top: 16px;">
+      <div class="sec-head">
+        <span class="sec-kicker">EASY FAMILY · 「轻」系列开源矩阵</span>
+        <h2 class="sec-title" data-zh="轻系列开源软件家族" data-en="Explore the Easy Family Open-Source Suite">轻系列开源软件家族</h2>
+      </div>
+      <div class="family-grid">
+        <div class="fam-card">
+          <div class="fam-top"><span class="fam-name">EasyLib · 轻阅</span><span class="fam-badge">iOS · SwiftUI</span></div>
+          <p class="fam-desc" data-zh="零第三方 Swift 依赖的本地原生电子书阅读与 AI 伴读工作台。" data-en="Zero-Swift-dependency local-first iOS e-book reader &amp; AI study workspace.">零第三方 Swift 依赖的本地原生电子书阅读与 AI 伴读工作台。</p>
+          <div class="fam-links">
+            <a href="https://github.com/davidzhanghui/easylib" target="_blank" rel="noopener">GitHub</a>
+            <a href="https://davidzhanghui.github.io/easylib/" target="_blank" rel="noopener" data-zh="落地页" data-en="Landing">落地页</a>
+          </div>
+        </div>
+        <div class="fam-card">
+          <div class="fam-top"><span class="fam-name">EasyGame · 轻游</span><span class="fam-badge">Desktop · Web</span></div>
+          <p class="fam-desc" data-zh="轻量离线桌面小游戏合集，打开即玩的桌面休闲空间。" data-en="Lightweight offline-ready desktop mini-game collection.">轻量离线桌面小游戏合集，打开即玩的桌面休闲空间。</p>
+          <div class="fam-links">
+            <a href="https://github.com/davidzhanghui/easygame" target="_blank" rel="noopener">GitHub</a>
+            <a href="https://davidzhanghui.github.io/easygame/" target="_blank" rel="noopener" data-zh="落地页" data-en="Landing">落地页</a>
+          </div>
+        </div>
+        <div class="fam-card current">
+          <div class="fam-top"><span class="fam-name">EasyRSS · 轻订</span><span class="fam-badge">Web · IndexedDB</span></div>
+          <p class="fam-desc" data-zh="纯前端本地优先信笺风 RSS 阅读器，支持 10 套主题与自建代理。" data-en="Local-first editorial RSS reader with 10 themes &amp; pluggable proxy.">纯前端本地优先信笺风 RSS 阅读器，支持 10 套主题与自建代理。</p>
+          <div class="fam-links">
+            <a href="https://github.com/davidzhanghui/easyrss" target="_blank" rel="noopener">GitHub</a>
+            <a href="https://easy-rss.zkf15138.workers.dev" target="_blank" rel="noopener">Live Demo</a>
+          </div>
+        </div>
+        <div class="fam-card">
+          <div class="fam-top"><span class="fam-name">EasyMail · 轻邮</span><span class="fam-badge">Mail · Archive</span></div>
+          <p class="fam-desc" data-zh="清爽克制的本地优先邮件归档与信笺阅读客户端。" data-en="Clean, local-first mail archive and letterpress reading client.">清爽克制的本地优先邮件归档与信笺阅读客户端。</p>
+          <div class="fam-links">
+            <a href="https://github.com/davidzhanghui/easymail" target="_blank" rel="noopener">GitHub</a>
+            <a href="https://davidzhanghui.github.io/easymail/" target="_blank" rel="noopener" data-zh="落地页" data-en="Landing">落地页</a>
+          </div>
+        </div>
+        <div class="fam-card">
+          <div class="fam-top"><span class="fam-name">EasyBar · 轻吧</span><span class="fam-badge">macOS · Utility</span></div>
+          <p class="fam-desc" data-zh="轻量优雅的原生 macOS 菜单栏工具。" data-en="Lightweight native macOS menu bar companion utility.">轻量优雅的原生 macOS 菜单栏工具。</p>
+          <div class="fam-links">
+            <a href="https://github.com/davidzhanghui/easybar" target="_blank" rel="noopener">GitHub</a>
+            <a href="https://davidzhanghui.github.io/easybar/" target="_blank" rel="noopener" data-zh="落地页" data-en="Landing">落地页</a>
+          </div>
+        </div>
+        <div class="fam-card">
+          <div class="fam-top"><span class="fam-name">EasyLark · 轻雀</span><span class="fam-badge">Workspace · Tool</span></div>
+          <p class="fam-desc" data-zh="轻量高效的个人与协作效率工作台。" data-en="Streamlined productivity and lightweight collaboration workspace.">轻量高效的个人与协作效率工作台。</p>
+          <div class="fam-links">
+            <a href="https://github.com/davidzhanghui/easylark" target="_blank" rel="noopener">GitHub</a>
+            <a href="https://davidzhanghui.github.io/easylark/" target="_blank" rel="noopener" data-zh="落地页" data-en="Landing">落地页</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap foot-inner">
+      <span data-zh="轻订 · EasyRSS — 纯前端本地优先 RSS 阅读器 · MIT 开源协议 © 2026" data-en="EasyRSS · 轻订 — Local-First Editorial RSS Reader · MIT License © 2026">轻订 · EasyRSS — 纯前端本地优先 RSS 阅读器 · MIT 开源协议 © 2026</span>
+      <div class="foot-links">
+        <a href="https://github.com/davidzhanghui/easyrss" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://easy-rss.zkf15138.workers.dev" target="_blank" rel="noopener" data-zh="在线 Demo" data-en="Live Demo">在线 Demo</a>
+        <a href="assets/covers/cover-16x9.png" target="_blank" data-zh="媒体封面包" data-en="Press Covers">媒体封面包</a>
+      </div>
+    </div>
+  </footer>
+
+  <div class="lightbox" id="lightbox" onclick="this.classList.remove('open')">
+    <img id="lightbox-img" src="" alt="Preview" />
+  </div>
+
+  <script>
+    const THEMES = [
+      { id: 'moss', zh: '墨绿', en: 'Moss', canvas: '#f3f1e9', paper: '#fbfaf5', edge: '#ece7d9', parchment: '#f6f4ec', ink: '#2b2a23', body: '#36342b', muted: '#98947f', accent: '#3d5c47', onaccent: '#f5f3ea', brass: '#a8834f', rule: '#c6c1ac' },
+      { id: 'claret', zh: '酒红', en: 'Claret', canvas: '#f4efe7', paper: '#fcf9f3', edge: '#ece3d7', parchment: '#f7f2ea', ink: '#2d2622', body: '#3a3029', muted: '#9a8d80', accent: '#8b3229', onaccent: '#f7f0e9', brass: '#8a6a3c', rule: '#c8b8aa' },
+      { id: 'indigo', zh: '藏蓝', en: 'Indigo', canvas: '#f0f2f1', paper: '#f9fbfa', edge: '#e3e8e6', parchment: '#f4f6f5', ink: '#22262b', body: '#2c333a', muted: '#8b939c', accent: '#33506e', onaccent: '#eef2f7', brass: '#9a7f52', rule: '#b9c1c7' },
+      { id: 'umber', zh: '赭石', en: 'Umber', canvas: '#f6f0e3', paper: '#fdf8ec', edge: '#ece1cb', parchment: '#f8f3e8', ink: '#2f2a20', body: '#3b3427', muted: '#9c8e75', accent: '#8a5a2b', onaccent: '#f8f1e4', brass: '#a8834f', rule: '#c8b89d' },
+      { id: 'mulberry', zh: '紫檀', en: 'Mulberry', canvas: '#f3eff1', paper: '#fbf8fa', edge: '#e9e0e5', parchment: '#f6f2f4', ink: '#2a2529', body: '#352e37', muted: '#948a97', accent: '#6b4a72', onaccent: '#f4eff4', brass: '#9c7a55', rule: '#c1b5c4' },
+      { id: 'graphite', zh: '松烟', en: 'Graphite', canvas: '#f2f2ef', paper: '#fafaf7', edge: '#e5e5df', parchment: '#f5f5f3', ink: '#26262a', body: '#33332f', muted: '#8c8c86', accent: '#4a4a46', onaccent: '#f4f4f1', brass: '#8a8478', rule: '#b5b5ae' },
+      { id: 'teal', zh: '孔雀', en: 'Teal', canvas: '#edf2f1', paper: '#f8fbfa', edge: '#e1e9e7', parchment: '#f3f7f6', ink: '#20282a', body: '#2a3538', muted: '#849798', accent: '#2f6367', onaccent: '#eaf2f1', brass: '#9a7f52', rule: '#b2c2c1' },
+      { id: 'midnight', zh: '夜读', en: 'Midnight', canvas: '#23211c', paper: '#33302a', edge: '#46423a', parchment: '#302e28', ink: '#ded7c6', body: '#cfc7b4', muted: '#8a8271', accent: '#a98a54', onaccent: '#211f1a', brass: '#c0a068', rule: '#4a463c' },
+      { id: 'dusk', zh: '暮蓝', en: 'Dusk', canvas: '#1b1f2a', paper: '#262c3a', edge: '#394151', parchment: '#262b3a', ink: '#d5dbe8', body: '#c6cdde', muted: '#7f8899', accent: '#6f8fc4', onaccent: '#171b24', brass: '#bda878', rule: '#3c4457' },
+      { id: 'forest', zh: '深林', en: 'Forest', canvas: '#1c211d', paper: '#282f29', edge: '#3a443b', parchment: '#272e29', ink: '#d3dbd2', body: '#c4cdc3', muted: '#7c877c', accent: '#7fa87f', onaccent: '#161a16', brass: '#b9a877', rule: '#3d473f' }
+    ];
+
+    const ARTICLES = [
+      {
+        tabZh: '信笺阅读 · 本地数据库', tabEn: 'Letterpress · IndexedDB',
+        meta: 'Hacker News · Local-First · 2h ago',
+        titleZh: '重拾 RSS：在静默的信笺桌面拥有自己的信息流',
+        titleEn: 'A local-first RSS reader that runs entirely in your browser',
+        bodyZh: '<p><strong>本地优先软件（Local-First）</strong>把订阅源、文章正文和已读状态留在自己的浏览器里，不再被算法推荐牵着走。</p><blockquote>“最好的阅读体验，是断网也能翻开历史归档的安静书桌。”</blockquote><pre>const db = new Dexie(\'easy-rss-db\');\nawait db.articles.where(\'[isRead+publishedAt]\').count();</pre>',
+        bodyEn: '<p><strong>Local-first software</strong> keeps your subscriptions, articles, and reading state inside your own browser — zero backend, zero accounts, zero tracking.</p><blockquote>“The fastest database is the one already sitting on your device.”</blockquote><pre>const db = new Dexie(\'easy-rss-db\');\nawait db.articles.where(\'[isRead+publishedAt]\').count();</pre>'
+      },
+      {
+        tabZh: 'FetchProxy · 自建代理', tabEn: 'FetchProxy · Self-Hosted',
+        meta: 'Engineering Notes · FetchProxy · 5h ago',
+        titleZh: '三层 FetchProxy 策略链与 5 分钟断路器机制',
+        titleEn: 'Three-tier FetchProxy resilience with a 5-minute circuit breaker',
+        bodyZh: '<p>很多 RSS 源会被浏览器 CORS 拦截。EasyRSS 将抓取通道抽象为可替换策略：直连（5s）自动降级到自建 SSRF 防护代理（10s），隧道断开时断路器冷却 5 分钟避免逐源卡死。</p><blockquote>“每跳重定向均复检公网 IP，杜绝 DNS Rebinding 窗口。”</blockquote><pre>fetchFeedXml(url) → parseFeedXml(xml) → ArticleRepository.bulkUpsert()</pre>',
+        bodyEn: '<p>Cross-origin feeds are routed through a swappable FetchProxy layer: direct browser fetch (5s) falls back to your SSRF-hardened self-hosted Node proxy (10s) with a 5-minute circuit breaker.</p><blockquote>“Every resolved address must be public; redirects are re-validated hop by hop.”</blockquote><pre>fetchFeedXml(url) → parseFeedXml(xml) → ArticleRepository.bulkUpsert()</pre>'
+      }
+    ];
+
+    const QS_SNIPPETS = {
+      local: `git clone https://github.com/davidzhanghui/easyrss.git\ncd easyrss\nnpm install\nnpm run dev       # http://localhost:3100\nnpm run check     # tsc + eslint + prettier + 72 vitest tests + build`,
+      proxy: `# 1. Deploy zero-dependency SSRF-safe proxy on your VPS\ncd server/rss-proxy && ./deploy.sh root@<your-vps>\n\n# 2. Configure .env and start Vite + SSH tunnel via rss.sh\ncp .env.example .env   # VITE_RSS_PROXY=custom + RSS_TUNNEL_HOST=my-vps\n./rss.sh start        # Starts localhost:3100 + SSH tunnel 18766 -> 8765`,
+      deploy: `# Deploy to Cloudflare Workers Assets (uses build:public automatically)\nnpx wrangler deploy\n\n# Or build safely for any static host (strips private proxy tokens)\nnpm run build:public`
+    };
+
+    let currentLang = 'zh';
+    let activeTheme = THEMES[0];
+    let activeArticleIdx = 0;
+    let currentQs = 'local';
+    const flags = { star: false, later: false, read: false };
+
+    function renderThemeGrid() {
+      const grid = document.getElementById('theme-grid');
+      grid.innerHTML = THEMES.map((t) => `
+        <button class="theme-chip ${t.id === activeTheme.id ? 'active' : ''}" onclick="pickTheme('${t.id}')">
+          <span class="swatch" style="background:linear-gradient(135deg, ${t.canvas} 50%, ${t.accent} 50%)"></span>
+          <span>${currentLang === 'zh' ? t.zh : t.en}</span>
+        </button>
+      `).join('');
+    }
+
+    function applySandboxTheme() {
+      const st = document.getElementById('sandbox-stage');
+      st.style.setProperty('--p-canvas', activeTheme.canvas);
+      st.style.setProperty('--p-paper', activeTheme.paper);
+      st.style.setProperty('--p-edge', activeTheme.edge);
+      st.style.setProperty('--p-parchment', activeTheme.parchment);
+      st.style.setProperty('--p-ink', activeTheme.ink);
+      st.style.setProperty('--p-body', activeTheme.body);
+      st.style.setProperty('--p-muted', activeTheme.muted);
+      st.style.setProperty('--p-accent', activeTheme.accent);
+      st.style.setProperty('--p-onaccent', activeTheme.onaccent);
+      st.style.setProperty('--p-brass', activeTheme.brass);
+      st.style.setProperty('--p-rule', activeTheme.rule);
+      document.getElementById('theme-badge').textContent = `${currentLang === 'zh' ? activeTheme.zh : activeTheme.en} · ${activeTheme.canvas}`;
+    }
+
+    function pickTheme(id) {
+      activeTheme = THEMES.find((t) => t.id === id) || THEMES[0];
+      renderThemeGrid();
+      applySandboxTheme();
+    }
+
+    function renderArticleTabs() {
+      const wrap = document.getElementById('article-tabs');
+      wrap.innerHTML = ARTICLES.map((a, i) => `
+        <button class="preview-tab ${i === activeArticleIdx ? 'active' : ''}" onclick="pickArticle(${i})">
+          ${currentLang === 'zh' ? a.tabZh : a.tabEn}
+        </button>
+      `).join('');
+    }
+
+    function renderArticleBody() {
+      const a = ARTICLES[activeArticleIdx];
+      document.getElementById('pv-meta').textContent = a.meta;
+      document.getElementById('pv-title').textContent = currentLang === 'zh' ? a.titleZh : a.titleEn;
+      document.getElementById('pv-body').innerHTML = currentLang === 'zh' ? a.bodyZh : a.bodyEn;
+    }
+
+    function pickArticle(idx) {
+      activeArticleIdx = idx;
+      renderArticleTabs();
+      renderArticleBody();
+    }
+
+    function togglePreviewFlag(k) {
+      flags[k] = !flags[k];
+      document.getElementById('btn-star').classList.toggle('starred', flags.star);
+      document.getElementById('btn-later').classList.toggle('active', flags.later);
+      document.getElementById('btn-read').classList.toggle('active', flags.read);
+    }
+
+    document.getElementById('size-seg').addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-size]');
+      if (!btn) return;
+      document.querySelectorAll('#size-seg button').forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('sandbox-stage').style.setProperty('--p-size', btn.dataset.size);
+    });
+
+    document.getElementById('lh-seg').addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-lh]');
+      if (!btn) return;
+      document.querySelectorAll('#lh-seg button').forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('sandbox-stage').style.setProperty('--p-lh', btn.dataset.lh);
+    });
+
+    function showQs(key, btn) {
+      currentQs = key;
+      document.querySelectorAll('.qs-tab').forEach((b) => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      document.getElementById('qs-code').textContent = QS_SNIPPETS[key];
+    }
+
+    function copyQs(btn) {
+      navigator.clipboard?.writeText(QS_SNIPPETS[currentQs]);
+      const old = btn.textContent;
+      btn.textContent = currentLang === 'zh' ? '已复制 ✓' : 'Copied ✓';
+      setTimeout(() => { btn.textContent = old; }, 1500);
+    }
+
+    function openLightbox(src) {
+      document.getElementById('lightbox-img').src = src;
+      document.getElementById('lightbox').classList.add('open');
+    }
+
+    function setLang(lang) {
+      currentLang = lang;
+      document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
+      document.getElementById('lang-zh').classList.toggle('active', lang === 'zh');
+      document.getElementById('lang-en').classList.toggle('active', lang === 'en');
+      document.querySelectorAll('[data-zh]').forEach((el) => {
+        const html = el.getAttribute(lang === 'zh' ? 'data-zh' : 'data-en');
+        if (html !== null) el.innerHTML = html;
+      });
+      renderThemeGrid();
+      applySandboxTheme();
+      renderArticleTabs();
+      renderArticleBody();
+    }
+
+    // Boot
+    renderThemeGrid();
+    applySandboxTheme();
+    renderArticleTabs();
+    renderArticleBody();
+    showQs('local');
+  </script>
+</body>
+</html>
