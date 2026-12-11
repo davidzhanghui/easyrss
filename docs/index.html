@@ -336,22 +336,6 @@
       background: #2b2924; border: 1px solid #4a463c; color: #d9bd86;
     }
 
-    /* Easy Family */
-    .family-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
-    .fam-card {
-      background: var(--surface); border: 1px solid var(--hairline);
-      border-radius: 14px; padding: 20px;
-      display: flex; flex-direction: column; gap: 8px;
-      transition: border-color 0.14s ease, transform 0.14s ease;
-    }
-    .fam-card:hover { border-color: var(--accent); transform: translateY(-2px); }
-    .fam-card.current { border-color: var(--accent); background: var(--accent-soft); }
-    .fam-top { display: flex; align-items: center; justify-content: space-between; }
-    .fam-name { font-weight: 700; font-size: 16px; }
-    .fam-badge { font-family: var(--mono); font-size: 11px; color: var(--muted); }
-    .fam-desc { font-size: 13.5px; color: var(--strong); flex: 1; }
-    .fam-links { display: flex; gap: 14px; font-size: 12.5px; font-weight: 600; color: var(--accent); margin-top: 4px; }
-
     /* Footer */
     footer {
       border-top: 1px solid var(--hairline); padding: 36px 0 48px;
@@ -374,7 +358,7 @@
       .nav-links { display: none; }
       .sandbox-shell { grid-template-columns: 1fr; }
       .sandbox-controls { border-right: none; border-bottom: 1px solid var(--hairline); }
-      .bento, .shots-grid, .family-grid { grid-template-columns: 1fr; }
+      .bento, .shots-grid { grid-template-columns: 1fr; }
       .bento-card.span-2 { grid-column: span 1; }
     }
   </style>
@@ -395,7 +379,7 @@
         <a href="#film" data-zh="产品宣传片" data-en="Promo Film">产品宣传片</a>
         <a href="#features" data-zh="核心能力" data-en="Features">核心能力</a>
         <a href="#quickstart" data-zh="快速开始" data-en="Quick Start">快速开始</a>
-        <a href="#family" data-zh="轻系列" data-en="Easy Family">轻系列</a>
+        <a href="https://davidzhanghui.github.io/easy-series/" target="_blank" rel="noopener" data-zh="轻系列" data-en="Easy Series">轻系列</a>
       </nav>
 
       <div class="nav-actions">
@@ -586,64 +570,6 @@
         </div>
       </div>
     </section>
-
-    <!-- Easy Family -->
-    <section id="family" class="sec wrap" style="padding-top: 16px;">
-      <div class="sec-head">
-        <span class="sec-kicker">EASY FAMILY · 「轻」系列开源矩阵</span>
-        <h2 class="sec-title" data-zh="轻系列开源软件家族" data-en="Explore the Easy Family Open-Source Suite">轻系列开源软件家族</h2>
-      </div>
-      <div class="family-grid">
-        <div class="fam-card">
-          <div class="fam-top"><span class="fam-name">EasyLib · 轻阅</span><span class="fam-badge">iOS · SwiftUI</span></div>
-          <p class="fam-desc" data-zh="零第三方 Swift 依赖的本地原生电子书阅读与 AI 伴读工作台。" data-en="Zero-Swift-dependency local-first iOS e-book reader &amp; AI study workspace.">零第三方 Swift 依赖的本地原生电子书阅读与 AI 伴读工作台。</p>
-          <div class="fam-links">
-            <a href="https://github.com/davidzhanghui/easylib" target="_blank" rel="noopener">GitHub</a>
-            <a href="https://davidzhanghui.github.io/easylib/" target="_blank" rel="noopener" data-zh="落地页" data-en="Landing">落地页</a>
-          </div>
-        </div>
-        <div class="fam-card">
-          <div class="fam-top"><span class="fam-name">EasyGame · 轻游</span><span class="fam-badge">Desktop · Web</span></div>
-          <p class="fam-desc" data-zh="轻量离线桌面小游戏合集，打开即玩的桌面休闲空间。" data-en="Lightweight offline-ready desktop mini-game collection.">轻量离线桌面小游戏合集，打开即玩的桌面休闲空间。</p>
-          <div class="fam-links">
-            <a href="https://github.com/davidzhanghui/easygame" target="_blank" rel="noopener">GitHub</a>
-            <a href="https://davidzhanghui.github.io/easygame/" target="_blank" rel="noopener" data-zh="落地页" data-en="Landing">落地页</a>
-          </div>
-        </div>
-        <div class="fam-card current">
-          <div class="fam-top"><span class="fam-name">EasyRSS · 轻订</span><span class="fam-badge">Web · IndexedDB</span></div>
-          <p class="fam-desc" data-zh="纯前端本地优先信笺风 RSS 阅读器，支持 10 套主题与自建代理。" data-en="Local-first editorial RSS reader with 10 themes &amp; pluggable proxy.">纯前端本地优先信笺风 RSS 阅读器，支持 10 套主题与自建代理。</p>
-          <div class="fam-links">
-            <a href="https://github.com/davidzhanghui/easyrss" target="_blank" rel="noopener">GitHub</a>
-            <a href="https://easy-rss.zkf15138.workers.dev" target="_blank" rel="noopener">Live Demo</a>
-          </div>
-        </div>
-        <div class="fam-card">
-          <div class="fam-top"><span class="fam-name">EasyMail · 轻邮</span><span class="fam-badge">Mail · Archive</span></div>
-          <p class="fam-desc" data-zh="清爽克制的本地优先邮件归档与信笺阅读客户端。" data-en="Clean, local-first mail archive and letterpress reading client.">清爽克制的本地优先邮件归档与信笺阅读客户端。</p>
-          <div class="fam-links">
-            <a href="https://github.com/davidzhanghui/easymail" target="_blank" rel="noopener">GitHub</a>
-            <a href="https://davidzhanghui.github.io/easymail/" target="_blank" rel="noopener" data-zh="落地页" data-en="Landing">落地页</a>
-          </div>
-        </div>
-        <div class="fam-card">
-          <div class="fam-top"><span class="fam-name">EasyBar · 轻吧</span><span class="fam-badge">macOS · Utility</span></div>
-          <p class="fam-desc" data-zh="轻量优雅的原生 macOS 菜单栏工具。" data-en="Lightweight native macOS menu bar companion utility.">轻量优雅的原生 macOS 菜单栏工具。</p>
-          <div class="fam-links">
-            <a href="https://github.com/davidzhanghui/easybar" target="_blank" rel="noopener">GitHub</a>
-            <a href="https://davidzhanghui.github.io/easybar/" target="_blank" rel="noopener" data-zh="落地页" data-en="Landing">落地页</a>
-          </div>
-        </div>
-        <div class="fam-card">
-          <div class="fam-top"><span class="fam-name">EasyLark · 轻雀</span><span class="fam-badge">Workspace · Tool</span></div>
-          <p class="fam-desc" data-zh="轻量高效的个人与协作效率工作台。" data-en="Streamlined productivity and lightweight collaboration workspace.">轻量高效的个人与协作效率工作台。</p>
-          <div class="fam-links">
-            <a href="https://github.com/davidzhanghui/easylark" target="_blank" rel="noopener">GitHub</a>
-            <a href="https://davidzhanghui.github.io/easylark/" target="_blank" rel="noopener" data-zh="落地页" data-en="Landing">落地页</a>
-          </div>
-        </div>
-      </div>
-    </section>
   </main>
 
   <footer>
@@ -653,6 +579,7 @@
         <a href="https://github.com/davidzhanghui/easyrss" target="_blank" rel="noopener">GitHub</a>
         <a href="https://easy-rss.zkf15138.workers.dev" target="_blank" rel="noopener" data-zh="在线 Demo" data-en="Live Demo">在线 Demo</a>
         <a href="assets/covers/cover-16x9.png" target="_blank" data-zh="媒体封面包" data-en="Press Covers">媒体封面包</a>
+        <a href="https://davidzhanghui.github.io/easy-series/" target="_blank" rel="noopener" data-zh="轻系列主页" data-en="Easy Series">轻系列主页</a>
       </div>
     </div>
   </footer>
